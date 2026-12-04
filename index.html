@@ -92,6 +92,55 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+
+    /* ===== Banner ดาวน์โหลดแอป Android (.apk) สำหรับแจ้งเตือนหวอ+สั่น ===== */
+    #apkInstallBar {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9997;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 999px;
+      background: rgba(153, 27, 27, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+      max-width: 94vw;
+      font-family: -apple-system, "Segoe UI", "Sarabun", sans-serif;
+    }
+    #apkInstallBar span {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #apkDownloadBtn {
+      padding: 6px 12px;
+      background: #ffffff;
+      color: #991b1b;
+      border: none;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 12px;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #apkDismissBtn {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.85);
+      font-size: 15px;
+      line-height: 1;
+      padding: 4px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -108,14 +157,45 @@
     <button id="installBtn">ติดตั้ง</button>
   </div>
 
+  <!-- ===== Banner ติดตั้งแอป Android (.apk) พร้อมเสียงหวออพยพ+สั่น ===== -->
+  <div id="apkInstallBar">
+    <span>🚨 แอปแจ้งอพยพ (หวอ+สั่น)</span>
+    <a id="apkDownloadBtn" href="EvacuationAlert-v1.3.apk" download="EvacuationAlert-v1.3.apk">ติดตั้ง APK</a>
+    <button id="apkDismissBtn" type="button" onclick="dismissApkBar()" aria-label="ปิด">✕</button>
+  </div>
+
   <iframe id="appFrame" style="position: absolute;top: 0;left: 0;width: 100%;height: 100%;border: 0;"
     data-src="https://script.google.com/macros/s/AKfycbzJJFVFuvFPyTc80PwIW2_7WXXsFxAS8_Ye2w_yD3nFQXsa2T0XCdluGdtRfgy-OSn6Wg/exec"></iframe>
 
   <script>
+    const isNativeEvacApp = /EvacuationAlertApp/i.test(navigator.userAgent);
+
+    function dismissApkBar() {
+      const apkBar = document.getElementById('apkInstallBar');
+      if (apkBar) apkBar.style.display = 'none';
+      try {
+        sessionStorage.setItem('apkBarDismissed', '1');
+      } catch (e) {}
+    }
+
+    (function initApkInstallBanner() {
+      const ua = navigator.userAgent.toLowerCase();
+      const isAndroid = /android/.test(ua);
+      let dismissed = false;
+      try {
+        dismissed = sessionStorage.getItem('apkBarDismissed') === '1';
+      } catch (e) {}
+      if (!isNativeEvacApp && isAndroid && !dismissed) {
+        const apkBar = document.getElementById('apkInstallBar');
+        if (apkBar) apkBar.style.display = 'flex';
+      }
+    })();
+
     /* ===================================================
        1) ตรวจ in-app browser (LINE/FB/IG) แล้วเสนอเปิด Chrome
     =================================================== */
     function isInAppBrowser() {
+      if (isNativeEvacApp) return false;
       const ua = navigator.userAgent.toLowerCase();
       return /line|fban|fbav|instagram|micromessenger/.test(ua);
     }
@@ -157,7 +237,11 @@
       frame.src = APP_URL;
     }
 
-    if (inAppBrowser) {
+    if (isNativeEvacApp) {
+      /* ===== เปิดอยู่ในแอป Android EvacuationAlertApp แล้ว: โหลดหน้าเว็บทันที ===== */
+      loadAppFrame();
+
+    } else if (inAppBrowser) {
       /* ===== อยู่ใน LINE/FB/IG: โชว์เฉพาะ banner ให้เปิด Chrome
               และไม่ต้องยุ่งกับ install-banner logic เลย ===== */
       document.getElementById('openChromeBanner').style.display = 'flex';
