@@ -10,45 +10,7 @@
   <link rel="shortcut icon" href="https://lh5.googleusercontent.com/d/1bSkk2AYPALpi_b7J_eg6DrkYZ-eP6G-k">
 
   <style>
-    /* ===== Banner แจ้งเตือนให้เปิดผ่าน Chrome (in-app browser) ===== */
-    #openChromeBanner {
-      display: none;
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 9999;
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 8px 8px 16px;
-      border-radius: 999px;
-      background: rgba(13, 71, 161, 0.45);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.25);
-      color: #fff;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
-      max-width: 92vw;
-      font-family: -apple-system, "Segoe UI", "Sarabun", sans-serif;
-      font-size: 14px;
-    }
-    #openChromeBanner span {
-      white-space: nowrap;
-    }
-    #openChromeBanner button {
-      padding: 6px 14px;
-      background: rgba(255,255,255,0.95);
-      color: #0d47a1;
-      border: none;
-      border-radius: 999px;
-      font-weight: bold;
-      font-size: 13px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* ===== Banner ติดตั้งแอป ทรงแคปซูล โปร่งแสง ===== */
+    /* ===== Banner PWA (สำหรับ iOS / Desktop / ไม่ใช่ Android) ===== */
     #installBar {
       position: fixed;
       top: 14px;
@@ -93,177 +55,268 @@
       flex-shrink: 0;
     }
 
-    /* ===== Banner ดาวน์โหลดแอป Android (.apk) สำหรับแจ้งเตือนหวอ+สั่น ===== */
-    #apkInstallBar {
+    /* ===== แถบแคปซูลรวมด้านล่าง (เปิด Chrome + ติดตั้งแอป) ===== */
+    #appBar {
       display: none;
       position: fixed;
       bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 9997;
+      z-index: 9999;
       align-items: center;
-      gap: 8px;
-      padding: 8px 10px 8px 14px;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 7px 8px 7px 14px;
       border-radius: 999px;
-      background: rgba(153, 27, 27, 0.90);
+      background: rgba(13, 71, 161, 0.45);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.28);
+      border: 1px solid rgba(255,255,255,0.25);
       color: #fff;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
-      max-width: 94vw;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+      max-width: 96vw;
       font-family: -apple-system, "Segoe UI", "Sarabun", sans-serif;
-    }
-    #apkInstallBar span {
       font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
     }
-    #apkDownloadBtn {
+    #appBar span {
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .bar-pill-btn {
       padding: 6px 12px;
-      background: #ffffff;
-      color: #991b1b;
+      background: rgba(255,255,255,0.95);
+      color: #0d47a1;
       border: none;
       border-radius: 999px;
       font-weight: bold;
-      font-size: 12px;
-      text-decoration: none;
+      font-size: 12.5px;
       white-space: nowrap;
       flex-shrink: 0;
+      cursor: pointer;
     }
-    #apkDismissBtn {
+    #barCloseBtn {
       background: transparent;
       border: none;
-      color: rgba(255,255,255,0.85);
+      color: rgba(255,255,255,0.9);
       font-size: 15px;
       line-height: 1;
       padding: 4px 6px;
       cursor: pointer;
       flex-shrink: 0;
     }
+
+    /* ===== Overlay กรณี iframe โหลดช้า (รีโหลดในหน้าเดิม ไม่เด้งออก) ===== */
+    #slowLoadOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      background: rgba(255,255,255,0.88);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      font-family: -apple-system, "Segoe UI", "Sarabun", sans-serif;
+      color: #0f172a;
+    }
+    #slowLoadOverlay button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 999px;
+      background: #0d47a1;
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ===== Banner แจ้งให้เปิดผ่าน Chrome (กรณีเปิดจาก LINE/Facebook/IG in-app) ===== -->
-  <div id="openChromeBanner">
-    <span>⚠️ กรุณาเปิด Chrome เพื่อติดตั้งแอป</span>
-    <button onclick="openInChrome()">เปิด</button>
-  </div>
-
-  <!-- ===== Banner ติดตั้งแอป ทรงแคปซูล ===== -->
+  <!-- ===== Banner PWA (สำหรับอุปกรณ์ที่ไม่ใช่ Android) ===== -->
   <div id="installBar">
     <span>📲 ติดตั้งแอปนี้ไว้ในเครื่อง</span>
     <button id="installBtn">ติดตั้ง</button>
   </div>
 
-  <!-- ===== Banner ติดตั้งแอป Android (.apk) พร้อมเสียงหวออพยพ+สั่น ===== -->
-  <div id="apkInstallBar">
-    <span>🚨 แอปแจ้งอพยพ (หวอ+สั่น)</span>
-    <a id="apkDownloadBtn" href="EvacuationAlert-v1.3.apk" download="EvacuationAlert-v1.3.apk">ติดตั้ง APK</a>
-    <button id="apkDismissBtn" type="button" onclick="dismissApkBar()" aria-label="ปิด">✕</button>
+  <!-- ===== แถบแคปซูลรวมด้านล่าง: เปิด Chrome + ติดตั้งแอป ===== -->
+  <div id="appBar">
+    <span id="barText1">เปิด Chrome</span>
+    <button id="barOpenBtn" class="bar-pill-btn" type="button">เปิด</button>
+    <span id="barText2">เพื่อติดตั้งแอป</span>
+    <button id="barInstallBtn" class="bar-pill-btn" type="button">ติดตั้ง</button>
+    <button id="barCloseBtn" type="button" aria-label="ปิด">✕</button>
   </div>
 
-  <iframe id="appFrame" style="position: absolute;top: 0;left: 0;width: 100%;height: 100%;border: 0;"
+  <div id="slowLoadOverlay">
+    <span style="font-size:15px;font-weight:600;">โหลดช้า แตะเพื่อลองใหม่</span>
+    <button id="retryFrameBtn" type="button">ลองโหลดใหม่</button>
+  </div>
+
+  <iframe id="appFrame"
+    allow="autoplay; clipboard-write"
+    style="position: absolute;top: 0;left: 0;width: 100%;height: 100%;border: 0;"
     data-src="https://script.google.com/macros/s/AKfycbzJJFVFuvFPyTc80PwIW2_7WXXsFxAS8_Ye2w_yD3nFQXsa2T0XCdluGdtRfgy-OSn6Wg/exec"></iframe>
 
   <script>
-    const isNativeEvacApp = /EvacuationAlertApp/i.test(navigator.userAgent);
+    const ua = navigator.userAgent || '';
+    const uaLower = ua.toLowerCase();
+    const isNativeEvacApp = /EvacuationAlertApp/i.test(ua);
+    const isAndroid = /android/i.test(uaLower);
+    const isIOS = /iphone|ipad|ipod/i.test(uaLower);
+    const inAppBrowser = !isNativeEvacApp && /line|fban|fbav|instagram|micromessenger/i.test(uaLower);
 
-    function dismissApkBar() {
-      const apkBar = document.getElementById('apkInstallBar');
-      if (apkBar) apkBar.style.display = 'none';
-      try {
-        sessionStorage.setItem('apkBarDismissed', '1');
-      } catch (e) {}
-    }
+    const APP_URL = "https://script.google.com/macros/s/AKfycbzJJFVFuvFPyTc80PwIW2_7WXXsFxAS8_Ye2w_yD3nFQXsa2T0XCdluGdtRfgy-OSn6Wg/exec";
+    const APK_FILE = "HR-SmartApp.apk";
 
-    (function initApkInstallBanner() {
-      const ua = navigator.userAgent.toLowerCase();
-      const isAndroid = /android/.test(ua);
-      let dismissed = false;
-      try {
-        dismissed = sessionStorage.getItem('apkBarDismissed') === '1';
-      } catch (e) {}
-      if (!isNativeEvacApp && isAndroid && !dismissed) {
-        const apkBar = document.getElementById('apkInstallBar');
-        if (apkBar) apkBar.style.display = 'flex';
+    function buildChromeIntentUrl(withInstall) {
+      const target = new URL(window.location.href);
+      if (withInstall) {
+        target.searchParams.set('install', '1');
+      } else {
+        target.searchParams.delete('install');
       }
-    })();
-
-    /* ===================================================
-       1) ตรวจ in-app browser (LINE/FB/IG) แล้วเสนอเปิด Chrome
-    =================================================== */
-    function isInAppBrowser() {
-      if (isNativeEvacApp) return false;
-      const ua = navigator.userAgent.toLowerCase();
-      return /line|fban|fbav|instagram|micromessenger/.test(ua);
+      const noScheme = target.toString().replace(/^https?:\/\//i, '');
+      return 'intent://' + noScheme + '#Intent;scheme=https;package=com.android.chrome;end';
     }
-    function openInChrome() {
-      const url = window.location.href.replace(/^https?:\/\//, '');
-      const isAndroid = /android/.test(navigator.userAgent.toLowerCase());
+
+    function openInChrome(withInstall) {
       if (isAndroid) {
-        window.location.href = 'intent://' + url +
-          '#Intent;scheme=https;package=com.android.chrome;end';
+        window.location.href = buildChromeIntentUrl(withInstall);
       } else {
         alert('กรุณาแตะปุ่ม ⋯ หรือ ⋮ มุมขวาบน แล้วเลือก "เปิดใน Safari/Chrome"');
       }
     }
-    const inAppBrowser = isInAppBrowser();
 
-    /* URL ของแอปจริง (Google Apps Script) */
-    const APP_URL = "https://script.google.com/macros/s/AKfycbzJJFVFuvFPyTc80PwIW2_7WXXsFxAS8_Ye2w_yD3nFQXsa2T0XCdluGdtRfgy-OSn6Wg/exec";
+    function triggerApkDownload() {
+      const a = document.createElement('a');
+      a.href = APK_FILE;
+      a.setAttribute('download', APK_FILE);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1000);
+    }
 
-    /* โหลด iframe แอปจริง (ทำครั้งเดียว กันเรียกซ้ำ)
-       *** พร้อมระบบตรวจจับว่า iframe ค้างหรือไม่ (เช่นโดน Chrome บล็อก
-           third-party cookie ตอน Google Apps Script redirect ภายใน)
-           ถ้าโหลดไม่สำเร็จภายในเวลาที่กำหนด จะสลับไปเปิดแบบเต็มหน้าอัตโนมัติ
-           ซึ่งยืนยันแล้วว่าใช้งานได้จริง 100% *** */
-    let appFrameLoaded = false;
-    function loadAppFrame() {
-      if (appFrameLoaded) return;
-      appFrameLoaded = true;
+    function setupBottomBar() {
+      const appBar = document.getElementById('appBar');
+      const barText1 = document.getElementById('barText1');
+      const barOpenBtn = document.getElementById('barOpenBtn');
+      const barText2 = document.getElementById('barText2');
+      const barInstallBtn = document.getElementById('barInstallBtn');
+      const barCloseBtn = document.getElementById('barCloseBtn');
+
+      let dismissed = false;
+      try {
+        dismissed = sessionStorage.getItem('appBarDismissed') === '1';
+      } catch (e) {}
+
+      barCloseBtn.addEventListener('click', () => {
+        appBar.style.display = 'none';
+        try {
+          sessionStorage.setItem('appBarDismissed', '1');
+        } catch (e) {}
+      });
+
+      if (isNativeEvacApp || dismissed) {
+        return;
+      }
+
+      if (isAndroid && inAppBrowser) {
+        barText1.textContent = 'เปิด Chrome';
+        barText1.style.display = '';
+        barOpenBtn.style.display = '';
+        barText2.textContent = 'เพื่อติดตั้งแอป';
+        barText2.style.display = '';
+        barInstallBtn.style.display = '';
+        barOpenBtn.onclick = () => openInChrome(false);
+        barInstallBtn.onclick = () => openInChrome(true);
+        appBar.style.display = 'flex';
+      } else if (isAndroid && !inAppBrowser) {
+        barText1.style.display = 'none';
+        barOpenBtn.style.display = 'none';
+        barText2.textContent = 'ติดตั้งแอป HR SmartApp';
+        barText2.style.display = '';
+        barInstallBtn.style.display = '';
+        barInstallBtn.onclick = () => triggerApkDownload();
+        appBar.style.display = 'flex';
+      } else if (isIOS && inAppBrowser) {
+        barText1.textContent = 'เปิด Safari/Chrome';
+        barText1.style.display = '';
+        barOpenBtn.style.display = '';
+        barText2.style.display = 'none';
+        barInstallBtn.style.display = 'none';
+        barOpenBtn.onclick = () => openInChrome(false);
+        appBar.style.display = 'flex';
+      }
+    }
+
+    function nudgeFrameRepaint(frame) {
+      try {
+        frame.style.transform = 'translateZ(0)';
+        frame.style.height = 'calc(100% + 1px)';
+        requestAnimationFrame(() => {
+          frame.style.transform = '';
+          frame.style.height = '100%';
+          window.dispatchEvent(new Event('resize'));
+          try { frame.focus(); } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    let slowTimer = null;
+    function loadAppFrame(forceReload) {
       const frame = document.getElementById('appFrame');
+      const slowOverlay = document.getElementById('slowLoadOverlay');
+      if (!forceReload && frame.getAttribute('data-loaded') === '1') return;
+      frame.setAttribute('data-loaded', '1');
 
-      const fallbackTimer = setTimeout(() => {
-        console.log('iframe โหลดไม่สำเร็จภายในเวลาที่กำหนด → สลับไปเปิดแบบเต็มหน้า');
-        window.location.replace(APP_URL);
-      }, 5000);
+      if (slowOverlay) slowOverlay.style.display = 'none';
+      if (slowTimer) clearTimeout(slowTimer);
+      slowTimer = setTimeout(() => {
+        if (slowOverlay) slowOverlay.style.display = 'flex';
+      }, 10000);
 
-      frame.addEventListener('load', () => {
-        clearTimeout(fallbackTimer);
-      }, { once: true });
+      frame.onload = () => {
+        if (slowTimer) {
+          clearTimeout(slowTimer);
+          slowTimer = null;
+        }
+        if (slowOverlay) slowOverlay.style.display = 'none';
+        [0, 300, 1000, 2500].forEach((delay) => {
+          setTimeout(() => nudgeFrameRepaint(frame), delay);
+        });
+      };
 
       frame.src = APP_URL;
     }
 
-    if (isNativeEvacApp) {
-      /* ===== เปิดอยู่ในแอป Android EvacuationAlertApp แล้ว: โหลดหน้าเว็บทันที ===== */
-      loadAppFrame();
+    document.getElementById('retryFrameBtn').addEventListener('click', () => {
+      loadAppFrame(true);
+    });
 
-    } else if (inAppBrowser) {
-      /* ===== อยู่ใน LINE/FB/IG: โชว์เฉพาะ banner ให้เปิด Chrome
-              และไม่ต้องยุ่งกับ install-banner logic เลย ===== */
-      document.getElementById('openChromeBanner').style.display = 'flex';
-      // เส้นทางนี้ไม่มีการ reload หน้า จึงโหลด iframe ได้ทันที
-      loadAppFrame();
+    if ('serviceWorker' in navigator && !isNativeEvacApp) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
 
-    } else {
-      /* ===== อยู่ใน Chrome จริงแล้ว: ทำงานเฉพาะส่วน install banner ===== */
-
-      /* 2) Register Service Worker ให้เร็วที่สุด
-            (ไม่รอ window.load ที่ต้องรอ iframe โหลดเสร็จ) */
-      let swReadyPromise = Promise.resolve();
-      if ('serviceWorker' in navigator) {
-        swReadyPromise = navigator.serviceWorker.register('sw.js')
-          .then(reg => {
-            console.log('SW registered:', reg);
-            return navigator.serviceWorker.ready;
-          })
-          .catch(err => console.log('SW registration failed:', err));
+    if (isAndroid && !inAppBrowser && !isNativeEvacApp) {
+      const curUrl = new URL(window.location.href);
+      if (curUrl.searchParams.get('install') === '1') {
+        curUrl.searchParams.delete('install');
+        history.replaceState(null, '', curUrl.toString());
+        let alreadyAuto = false;
+        try {
+          alreadyAuto = sessionStorage.getItem('autoApkTriggered') === '1';
+          if (!alreadyAuto) sessionStorage.setItem('autoApkTriggered', '1');
+        } catch (e) {}
+        if (!alreadyAuto) {
+          setTimeout(triggerApkDownload, 800);
+        }
       }
+    }
 
-      /* 3) จับ beforeinstallprompt แสดง banner ทรงแคปซูล */
+    if (!isAndroid && !inAppBrowser && !isNativeEvacApp) {
       let deferredPrompt = null;
       const bar = document.getElementById('installBar');
       const btn = document.getElementById('installBtn');
@@ -274,7 +327,6 @@
         e.preventDefault();
         deferredPrompt = e;
         if (!isStandalone) bar.classList.add('show');
-        loadAppFrame(); // รู้ผลแล้วว่าไม่ต้อง reload → โหลด iframe ได้ทันที ไม่ต้องรอครบ 1.2 วิ
       });
 
       btn.addEventListener('click', async () => {
@@ -288,33 +340,11 @@
       window.addEventListener('appinstalled', () => {
         bar.classList.remove('show');
       });
-
-      /* 4) แก้ปัญหา "ต้อง refresh ก่อนถึงจะเห็น banner" เฉพาะ "ครั้งแรกสุด"
-            ที่ Service Worker ยังไม่เคย activate เท่านั้น
-            ครั้งต่อๆ ไป (มี controller อยู่แล้ว) โหลด iframe ทันที ไม่หน่วงเวลา */
-      const hasController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-
-      if (isStandalone || hasController) {
-        // เคยมี SW คุมอยู่แล้ว หรือเปิดจากแอปที่ติดตั้งแล้ว → โหลดทันที ไม่ต้องรอ
-        loadAppFrame();
-      } else {
-        // ครั้งแรกสุดของเบราว์เซอร์นี้ต่อโดเมนนี้ → รอสั้นๆ เพื่อให้ SW ทันประเมิน
-        swReadyPromise.then(() => {
-          setTimeout(() => {
-            const alreadyReloaded = sessionStorage.getItem('pwaAutoReloaded');
-            if (!deferredPrompt && !alreadyReloaded) {
-              sessionStorage.setItem('pwaAutoReloaded', '1');
-              window.location.reload(); // จะ reload ทันที ไม่ต้องโหลด iframe ในรอบนี้
-            } else {
-              loadAppFrame(); // ตัดสินใจไม่ reload แล้ว โหลด iframe ได้เต็มที่
-            }
-          }, 1200); // รอ 1.2 วิ ให้ Chrome มีเวลาประเมิน (เกิดแค่ครั้งแรกสุดเท่านั้น)
-        });
-      }
     }
-  </script>
 
-  <!-- sw.js ต้องมี fetch handler + skipWaiting/clients.claim ตามที่เคยให้ไว้ -->
+    setupBottomBar();
+    loadAppFrame(false);
+  </script>
 
 </body>
 </html>
