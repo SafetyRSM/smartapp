@@ -185,13 +185,27 @@
   <script>
     const ua = navigator.userAgent || '';
     const uaLower = ua.toLowerCase();
-    const isNativeEvacApp = /EvacuationAlertApp/i.test(ua);
+    const evacMatch = ua.match(/EvacuationAlertApp\/(\d+(?:\.\d+)*)/i);
+    const isNativeEvacApp = Boolean(evacMatch);
+    const installedAppVer = evacMatch ? evacMatch[1] : '';
     const isAndroid = /android/i.test(uaLower);
     const isIOS = /iphone|ipad|ipod/i.test(uaLower);
     const inAppBrowser = !isNativeEvacApp && /line|fban|fbav|instagram|micromessenger/i.test(uaLower);
 
     const APP_URL = "https://script.google.com/macros/s/AKfycbzJJFVFuvFPyTc80PwIW2_7WXXsFxAS8_Ye2w_yD3nFQXsa2T0XCdluGdtRfgy-OSn6Wg/exec";
     const APK_FILE = "HR-SmartApp.apk";
+
+    function compareVersions(a, b) {
+      const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const va = pa[i] || 0;
+        const vb = pb[i] || 0;
+        if (va !== vb) return va < vb ? -1 : 1;
+      }
+      return 0;
+    }
 
     function buildChromeIntentUrl(withInstall) {
       const target = new URL(window.location.href);
@@ -259,7 +273,7 @@
       } else if (isAndroid && !inAppBrowser) {
         barText1.style.display = 'none';
         barOpenBtn.style.display = 'none';
-        barText2.textContent = 'ติดตั้งแอป HR SmartApp';
+        barText2.textContent = 'ติดตั้งแอป HR App';
         barText2.style.display = '';
         barInstallBtn.style.display = '';
         barInstallBtn.onclick = () => triggerApkDownload();
@@ -380,7 +394,45 @@
       setTimeout(keepScrollNonZero, 150);
     }
 
+    function checkLegacyNativeAppUpdate() {
+      if (!isNativeEvacApp) return;
+      if (compareVersions(installedAppVer || '1.0', '1.8') >= 0) return;
+
+      let dismissed = false;
+      try {
+        dismissed = sessionStorage.getItem('appBarDismissed') === '1';
+      } catch (e) {}
+      if (dismissed) return;
+
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data || !data.versionName) return;
+          if (compareVersions(installedAppVer || '1.0', data.versionName) >= 0) return;
+          const appBar = document.getElementById('appBar');
+          const barText1 = document.getElementById('barText1');
+          const barOpenBtn = document.getElementById('barOpenBtn');
+          const barText2 = document.getElementById('barText2');
+          const barInstallBtn = document.getElementById('barInstallBtn');
+          if (!appBar || !barInstallBtn) return;
+
+          barText1.style.display = 'none';
+          barOpenBtn.style.display = 'none';
+          barText2.textContent = 'มีเวอร์ชันใหม่ v' + data.versionName;
+          barText2.style.display = '';
+          barInstallBtn.textContent = 'อัปเดต';
+          barInstallBtn.style.display = '';
+          barInstallBtn.onclick = () => {
+            const url = (data.apkUrl || APK_FILE) + '?v=' + encodeURIComponent(data.versionName);
+            window.location.href = url;
+          };
+          appBar.style.display = 'flex';
+        })
+        .catch(() => {});
+    }
+
     setupBottomBar();
+    checkLegacyNativeAppUpdate();
     loadAppFrame(false);
   </script>
 
